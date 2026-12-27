@@ -1051,7 +1051,8 @@
       <span style="color:rgba(244,249,255,0.6)">Αν κάνεις <button type="button" id="guestSignIn" style="background:none;border:0;color:#b7ff4a;text-decoration:underline;cursor:pointer;font-family:inherit;font-size:inherit;padding:0">σύνδεση/εγγραφή</button>, παίρνεις −10% στην πρώτη κράτηση.</span>
     </div>
     <div class="form-field"><label data-i18n="form_name">ΟΝΟΜΑ</label><input type="text" id="fName" placeholder="Το όνομά σου" data-i18n-ph="form_name_ph" required></div>
-    <div class="form-field"><label data-i18n="form_phone">ΤΗΛΕΦΩΝΟ</label><input type="tel" id="fPhone" placeholder="69XXXXXXXX" required></div>
+    <div class="form-field"><label data-i18n="form_phone">ΤΗΛΕΦΩΝΟ</label><input type="tel" id="fPhone" placeholder="69XXXXXXXX" required>
+      <div data-i18n-html="form_phone_warn" style="margin-top:8px;padding:9px 11px;border-radius:10px;border:1px solid rgba(255,193,74,0.35);background:rgba(255,193,74,0.07);font-size:12px;line-height:1.45;color:rgba(244,249,255,0.8)">⚠️ Γράψε το <b>πραγματικό</b> σου κινητό. Μπορεί να σε καλέσουμε για επιβεβαίωση. Αν ο αριθμός δεν είναι σωστός ή δεν μπορούμε να επικοινωνήσουμε μαζί σου, <b>η κράτηση μπορεί να ακυρωθεί</b>.</div></div>
     <div class="form-field">
       <label data-i18n="form_players">ΠΑΙΚΤΕΣ</label>
       <div class="segment" id="fPlayers">
@@ -4142,6 +4143,8 @@ T.de['cc_court2_label'] = 'PLATZ 2';
 T.en['form_name'] = 'NAME';
 T.de['form_name'] = 'NAME';
 T.en['form_phone'] = 'PHONE';
+T.en['form_phone_warn'] = '⚠️ Enter your <b>real</b> mobile number. We may call you to confirm. If the number is wrong or we cannot reach you, <b>the booking may be cancelled</b>.';
+T.de['form_phone_warn'] = '⚠️ Gib deine <b>echte</b> Handynummer an. Wir rufen dich eventuell zur Bestätigung an. Ist die Nummer falsch oder erreichen wir dich nicht, <b>kann die Buchung storniert werden</b>.';
 T.de['form_phone'] = 'TELEFON';
 T.en['form_2p_note'] = 'The 2-player option is only available up to and including the 19:30–21:00 session.';
 T.de['form_2p_note'] = 'Die 2er-Option ist nur bis einschließlich der Session 19:30–21:00 verfügbar.';
