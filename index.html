@@ -2064,6 +2064,18 @@
     });
   });
 
+  // Deep link for the reception QR code: /#signup opens the sign-up form straight away
+  // (a signed-in member just sees their menu instead).
+  if (location.hash === '#signup' || location.hash === '#join'){
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => {
+      authPanel.classList.add('open');
+      authPanel.setAttribute('aria-hidden','false');
+      const t = document.querySelector('.auth-tab[data-tab="signup"]');
+      if (t && !(window.currentUser && window.currentUser())) t.click();
+    }, 400);
+  }
+
   /* ============ USER ACCOUNTS (Firebase Auth + Firestore) ============ */
   // 10 levels — shared definitions in levels.js (also used by admin.html)
   const LEVELS = window.NP_LEVELS.map(l => ({ name: l.el, icon: l.icon }));
