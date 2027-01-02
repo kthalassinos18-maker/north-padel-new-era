@@ -1299,7 +1299,8 @@ function renderBookings(){
   function nameCellHtml(b){
     const noteMark = b.adminNote ? ' 📝' : '';
     const og = b.openGameId && window.npAdminOG ? window.npAdminOG.tag(b.openGameId) : '';
-    return `<span data-edit-name="${esc(b.id)}" style="cursor:pointer;border-bottom:1px dashed rgba(183,255,74,0.4)" title="Κλικ για επεξεργασία">${esc(b.name||'—')}</span>${noteMark}${customerNoteTag(b)}${og}`;
+    const cmb = b.combo ? `<div style="font-size:11px;margin-top:3px;color:${b.loyaltyGift ? '#ffc14a' : '#b7ff4a'};font-weight:700">${b.loyaltyGift ? '🎁 COMBO ΔΩΡΟ · ' : '🍽 '}${esc(b.comboName || ('Combo ' + b.combo))}${b.loyaltyGift ? ' · με premium μπαλάκια' : ''}</div>` : '';
+    return `<span data-edit-name="${esc(b.id)}" style="cursor:pointer;border-bottom:1px dashed rgba(183,255,74,0.4)" title="Κλικ για επεξεργασία">${esc(b.name||'—')}</span>${noteMark}${cmb}${customerNoteTag(b)}${og}`;
   }
   function actionCellHtml(b){
     return `<div style="display:flex;gap:4px;justify-content:flex-end">

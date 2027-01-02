@@ -12,6 +12,7 @@
 <meta name="turnstile-sitekey" content="0x4AAAAAAE8Puw2gIEeedD8P">
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 <script src="levels.js"></script>
+<script src="loyalty.js"></script>
 <link rel="stylesheet" href="open-games.css">
 <link rel="stylesheet" href="player-profile.css">
 <link rel="stylesheet" href="player-menu.css">
@@ -383,6 +384,17 @@
   .combo-freebie{max-width:560px;margin:24px auto 0;background:linear-gradient(90deg,rgba(183,255,74,0.08),rgba(183,255,74,0.04));border:1px solid rgba(183,255,74,0.25);border-radius:16px;padding:16px 18px;display:flex;align-items:center;gap:14px}
   .combo-freebie>span:first-child{font-size:28px}
   .combo-freebie strong{display:block;color:#b7ff4a;font-size:12px;font-weight:900;letter-spacing:0.14em;margin-bottom:3px}
+  .cmb-bar{display:flex;gap:6px}
+  .cmb-opt{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:12px;border:1px solid rgba(183,255,74,0.2);background:#0f2540;color:#f4f9ff;font-family:inherit;font-size:11px;font-weight:700;line-height:1.2;text-align:center;cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+  .cmb-opt .ci{font-size:22px;line-height:1}
+  .cmb-opt small{font-size:10px;font-weight:600;color:rgba(244,249,255,0.55)}
+  .cmb-opt.on{border-color:#b7ff4a;background:rgba(183,255,74,0.14);box-shadow:0 0 0 1px #b7ff4a inset}
+  .cmb-opt.on small{color:#b7ff4a}
+  .cmb-opt:active{transform:scale(.96)}
+  .cmb-gift{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;padding:12px;border-radius:14px;border:1px solid rgba(255,193,74,0.55);background:linear-gradient(135deg,rgba(255,193,74,0.16),rgba(255,193,74,0.04));cursor:pointer;font-size:12.5px;line-height:1.45;color:#f4f9ff}
+  .cmb-gift input{width:20px;height:20px;margin-top:1px;accent-color:#ffc14a;flex:none}
+  .cmb-gift b{color:#ffc14a}
+  .form-field label.cmb-gift{text-transform:none;letter-spacing:normal;font-size:12.5px;font-weight:500;color:#f4f9ff}
   .combo-freebie>div>span{color:#c2d0e0;font-size:11px;font-weight:600}
 
   /* Court chooser grid */
@@ -727,6 +739,10 @@
       <button type="button" class="combo-cta" data-combo="3" data-i18n="combo_cta">ΚΡΑΤΗΣΗ ΓΗΠΕΔΟΥ</button>
     </article>
   </div>
+  <div class="combo-freebie" style="border-color:rgba(255,193,74,0.45);background:linear-gradient(90deg,rgba(255,193,74,0.12),rgba(255,193,74,0.04))">
+    <span>🎁</span>
+    <div><strong data-i18n="loy_banner_t" style="color:#ffc14a">ΚΑΘΕ 8 ΚΡΑΤΗΣΕΙΣ → COMBO ΔΩΡΟ</strong><span data-i18n="loy_banner_d">Κλείσε 8 φορές μέσα από το site ως μέλος και το 9ο γήπεδο έρχεται με το combo της επιλογής σου και premium μπαλάκια, στην τιμή του απλού γηπέδου.</span></div>
+  </div>
   <div class="combo-freebie">
     <span>☕</span>
     <div>
@@ -1063,6 +1079,8 @@
     </div>
     <!-- «Ψάχνω παίχτες» (open game) — filled by open-games.js -->
     <div class="form-field" id="ogFormBox" style="display:none"></div>
+    <!-- Combo (food + beers) chips + loyalty gift — filled by renderComboBox() -->
+    <div class="form-field" id="fComboBox"></div>
     <div class="form-field">
       <label>ΡΑΚΕΤΕΣ <span class="label-hint" id="racketHint" data-i18n="form_rackets_h">(+€2 η καθεμία)</span></label>
       <div class="stepper">
@@ -3193,6 +3211,7 @@
     btn.addEventListener('click', () => {
       if (navigator.vibrate) navigator.vibrate(30);
       selectedCombo = btn.dataset.combo;
+      window.__npComboSel = selectedCombo;
       document.getElementById('courtChooseCrumb').textContent = L('combo_crumb','ΠΡΟΣΦΟΡΑ') + ' ' + selectedCombo;
       slideTo(stepCombos, stepCourtChoose);
     });
@@ -3387,6 +3406,8 @@
       document.getElementById('playersHint').textContent = L('form_hint_late','Μετά τις 21:00 διαθέσιμη μόνο η 4άδα.');
     }
     formCrumb.textContent = sessionsCrumb.textContent + ' · ' + selectedSession.replace('-',' – ');
+    { const cu = currentUser(); window.__npUseGift = !!(cu && window.npLoyalty && window.npLoyalty(cu).available > 0); }
+    renderComboBox();
     updateTotal();
     slideTo(stepSessions, stepForm);
   });
@@ -3419,14 +3440,69 @@
     } catch(e){}
   })();
 
+  /** Is the loyalty Combo gift being used on this booking (member has one + box ticked)? */
+  function giftActive(){
+    const u = currentUser();
+    return !!(window.__npUseGift && u && window.npLoyalty && window.npLoyalty(u).available > 0);
+  }
+  function syncPlayersForCombo(){
+    const opt2 = document.getElementById('opt2');
+    if (window.__npComboSel){
+      // A combo is a 4-player court.
+      players = 4;
+      if (rackets > players) rackets = players;
+      document.querySelectorAll('#fPlayers .seg-opt').forEach(o => o.classList.toggle('active', o.dataset.players === '4'));
+      if (opt2) opt2.disabled = true;
+    } else if (opt2 && selectedSession){
+      opt2.disabled = selectedSession.split('-')[0] >= '21:00';
+    }
+    const fBalls = document.getElementById('fBalls');
+    if (fBalls){
+      if (giftActive()){ fBalls.checked = true; fBalls.disabled = true; premiumBalls = true; }
+      else if (fBalls.disabled){ fBalls.disabled = false; }
+    }
+  }
+  function renderComboBox(){
+    const box = document.getElementById('fComboBox'); if (!box) return;
+    const u = currentUser();
+    const loy = u && window.npLoyalty ? window.npLoyalty(u) : null;
+    const hasGift = !!(loy && loy.available > 0);
+    if (!hasGift) window.__npUseGift = false;
+    if (window.__npUseGift && !window.__npComboSel) window.__npComboSel = '1';
+    const lang = document.documentElement.lang || 'el';
+    const P = LIVE_PRICES;
+    const sel = window.__npComboSel || '';
+    const chip = (id, icon, name, sub) => `<button type="button" class="cmb-opt${sel === id ? ' on' : ''}" data-cmb="${id}"><span class="ci">${icon}</span>${name}<small>${sub}</small></button>`;
+    const short = { '1': L('cmb_pizza','Πίτσα'), '2': L('cmb_club','Club'), '3': L('cmb_burger','Burger') };
+    box.innerHTML = `
+      ${hasGift ? `<label class="cmb-gift"><input type="checkbox" id="fUseGift" ${window.__npUseGift ? 'checked' : ''}>
+        <span><b>🎁 ${L('gift_title','Έχεις Combo δώρο!')}</b><br>${L('gift_desc','Διάλεξε φαγητό παρακάτω. Με premium μπαλάκια, πληρώνεις μόνο')} <b>€${P.p4}</b>${L('gift_desc2',' (+ ρακέτες αν πάρεις).')}</span></label>` : ''}
+      <label>🍽 ${L('cmb_label','ΦΑΓΗΤΟ & ΜΠΥΡΕΣ')} <span class="label-hint">${window.__npUseGift ? L('cmb_pick_gift','(διάλεξε ένα)') : L('cmb_optional','(προαιρετικό · 4 μπύρες μέσα)')}</span></label>
+      <div class="cmb-bar">
+        ${window.__npUseGift ? '' : chip('', '🎾', L('cmb_none','Μόνο γήπεδο'), '€' + P.p4)}
+        ${window.npCombos.map(c => chip(c.id, c.icon, short[c.id], window.__npUseGift ? L('cmb_gift_tag','δώρο') : '€' + (P['c' + c.id] ?? ''))).join('')}
+      </div>`;
+    box.querySelectorAll('[data-cmb]').forEach(b => b.addEventListener('click', () => {
+      if (navigator.vibrate) navigator.vibrate(20);
+      window.__npComboSel = b.dataset.cmb || null;
+      renderComboBox(); updateTotal();
+    }));
+    const g = document.getElementById('fUseGift');
+    if (g) g.addEventListener('change', () => { window.__npUseGift = g.checked; if (!g.checked){ const fb = document.getElementById('fBalls'); if (fb){ fb.disabled = false; fb.checked = false; premiumBalls = false; } } renderComboBox(); updateTotal(); });
+    syncPlayersForCombo();
+  }
+  window.npRenderComboBox = renderComboBox;
+
   function updateTotal(){
-    const base = players === 4 ? LIVE_PRICES.p4 : LIVE_PRICES.p2;
+    const cmbSel = window.__npComboSel;
+    let base = players === 4 ? LIVE_PRICES.p4 : LIVE_PRICES.p2;
+    if (cmbSel && LIVE_PRICES['c' + cmbSel] != null) base = +LIVE_PRICES['c' + cmbSel];
     // For 2-player bookings the rackets are included in the base price.
     // Only 4-player pays extra per racket.
     const racketCost = players === 4 ? rackets * (LIVE_PRICES.racket||0) : 0;
     const ballCost = premiumBalls ? (LIVE_PRICES.balls||0) : 0;
     let total = base + racketCost + ballCost;
-    const parts = [players === 4 ? L('unit_4p','4άδα') + ' · €' + base : L('unit_2p','2άδα') + ' · €' + base + ' (' + L('rackets_included','ρακέτες μέσα') + ')'];
+    const parts = [cmbSel ? 'Combo ' + window.npComboName(cmbSel, document.documentElement.lang || 'el') + ' · €' + base : players === 4 ? L('unit_4p','4άδα') + ' · €' + base : L('unit_2p','2άδα') + ' · €' + base + ' (' + L('rackets_included','ρακέτες μέσα') + ')'];
     if (rackets > 0 && racketCost > 0) parts.push(rackets + ' ' + (rackets===1?L('rk_single','ρακέτα'):L('rk_plural','ρακέτες')) + ' · €' + racketCost);
     if (premiumBalls) parts.push(L('booking_prem_balls','premium μπάλες') + ' · €' + (LIVE_PRICES.balls||0));
 
@@ -3434,7 +3510,10 @@
     // Welcome discount requires phone verification (anti-abuse).
     const u = currentUser();
     let discountLine = '';
-    if (u){
+    if (u && giftActive()){
+      total = (+LIVE_PRICES.p4 || 0) + racketCost;
+      discountLine = ' → 🎁 ' + L('disc_loyalty','Combo δώρο') + ' (€' + LIVE_PRICES.p4 + (racketCost ? ' + ' + L('rk_plural','ρακέτες') : '') + ')';
+    } else if (u){
       if ((u.freeCourts||0) > 0){
         total = 0;
         discountLine = ' − 🎾 ' + L('disc_free_court','δωρεάν γήπεδο (δώρο)');
@@ -3537,13 +3616,18 @@
     // The atomic slot doc create is the real double-booking guard;
     // session-disabled check runs in parallel below.
     const prices = LIVE_PRICES;
-    const base = players === 4 ? prices.p4 : prices.p2;
+    const comboSel = window.__npComboSel || null;
+    const useLoyalty = !!(u && giftActive() && comboSel);
+    let base = players === 4 ? prices.p4 : prices.p2;
+    if (comboSel && prices['c' + comboSel] != null) base = +prices['c' + comboSel];
     // Rackets are included in the 2-player price. Only 4-player pays extra per racket.
     const racketCost = players === 4 ? rackets * (prices.racket||0) : 0;
     const gross = base + racketCost + (premiumBalls ? (prices.balls||0) : 0);
     let total = gross;
     let discountKind = null;
-    if (u){
+    if (useLoyalty){
+      total = (+prices.p4 || 0) + racketCost; discountKind = 'loyalty';
+    } else if (u){
       if ((u.freeCourts||0) > 0){
         total = 0; discountKind = 'freeCourt';
       } else if ((u.couponPct||0) > 0){
@@ -3609,6 +3693,8 @@
       discountKind,
       name, phone,
       ...(customerNote ? { customerNote } : {}),
+      ...(comboSel ? { combo: comboSel, comboName: window.npComboName(comboSel, 'el') } : {}),
+      ...(useLoyalty ? { loyaltyGift: true } : {}),
       status: 'ok',
       userId: bookerUid,
       userEmail: bookerEmail,
@@ -3645,7 +3731,8 @@
         '⏰ ' + selectedSession + '\n' +
         '🏟️ ' + court + '\n' +
         '👥 ' + players + 'άδα · ' + rackets + ' ρακέτες' + (premiumBalls?' · premium μπάλες':'') + '\n' +
-        '💶 Σύνολο: ' + total + '€' + (discountKind === 'welcome' ? ' (−10% καλωσόρισμα)' : '');
+        (comboSel ? '🍽 COMBO: ' + window.npComboName(comboSel, 'el') + '\n' : '') +
+        '💶 Σύνολο: ' + total + '€' + (discountKind === 'welcome' ? ' (−10% καλωσόρισμα)' : discountKind === 'loyalty' ? ' (🎁 COMBO ΔΩΡΟ μετά από 8 κρατήσεις)' : '');
       window.npFB.notifyAdminWhatsApp(waText + (ogPayload ? '\n👥 ΑΝΟΙΧΤΟ ΠΑΙΧΝΙΔΙ: ' + ogPayload.count + '/4 · ψάχνει ' + (4 - ogPayload.count) + ' · επίπεδο ' + ogPayload.levelMin + '–' + ogPayload.levelMax : ''));
 
       const rktLbl = rackets === 1 ? L('rk_single','ρακέτα') : L('rk_plural','ρακέτες');
@@ -3702,7 +3789,9 @@
     const fPhone = document.getElementById('fPhone'); if (fPhone) fPhone.value = '';
     const fNote = document.getElementById('fNote'); if (fNote) fNote.value = '';
     const fRackets = document.getElementById('fRackets'); if (fRackets) fRackets.textContent = '0';
-    const fBalls = document.getElementById('fBalls'); if (fBalls) fBalls.checked = false;
+    const fBalls = document.getElementById('fBalls'); if (fBalls){ fBalls.checked = false; fBalls.disabled = false; }
+    window.__npComboSel = null; window.__npUseGift = false;
+    try { renderComboBox(); } catch(_){}
     document.querySelectorAll('.seg-opt').forEach(o => o.classList.toggle('active', o.dataset.players === '4'));
     const playersHint = document.getElementById('playersHint'); if (playersHint) playersHint.style.display = 'none';
     try { updateTotal(); } catch(_){}
@@ -4143,6 +4232,21 @@ T.de['cc_court2_label'] = 'PLATZ 2';
 T.en['form_name'] = 'NAME';
 T.de['form_name'] = 'NAME';
 T.en['form_phone'] = 'PHONE';
+T.en['cmb_label'] = 'FOOD & BEERS'; T.de['cmb_label'] = 'ESSEN & BIER';
+T.en['cmb_optional'] = '(optional · 4 beers included)'; T.de['cmb_optional'] = '(optional · 4 Bier inklusive)';
+T.en['cmb_pick_gift'] = '(pick one)'; T.de['cmb_pick_gift'] = '(wähle eins)';
+T.en['cmb_none'] = 'Court only'; T.de['cmb_none'] = 'Nur Platz';
+T.en['cmb_pizza'] = 'Pizza'; T.de['cmb_pizza'] = 'Pizza';
+T.en['cmb_club'] = 'Club'; T.de['cmb_club'] = 'Club';
+T.en['cmb_burger'] = 'Burger'; T.de['cmb_burger'] = 'Burger';
+T.en['cmb_gift_tag'] = 'gift'; T.de['cmb_gift_tag'] = 'Geschenk';
+T.en['gift_title'] = 'You have a Combo gift!'; T.de['gift_title'] = 'Du hast ein Combo-Geschenk!';
+T.en['gift_desc'] = 'Pick your food below. With premium balls, you pay only'; T.de['gift_desc'] = 'Wähle unten dein Essen. Mit Premium-Bällen zahlst du nur';
+T.en['gift_desc2'] = ' (+ rackets if you rent).'; T.de['gift_desc2'] = ' (+ Schläger, falls gemietet).';
+T.en['disc_loyalty'] = 'Combo gift'; T.de['disc_loyalty'] = 'Combo-Geschenk';
+T.en['loy_banner_t'] = 'EVERY 8 BOOKINGS → COMBO GIFT'; T.de['loy_banner_t'] = 'ALLE 8 BUCHUNGEN → COMBO-GESCHENK';
+T.en['loy_banner_d'] = 'Book 8 times on the site as a member and your 9th court comes with the combo of your choice and premium balls, at the plain court price.';
+T.de['loy_banner_d'] = 'Buche 8 Mal als Mitglied über die Website und dein 9. Platz kommt mit dem Combo deiner Wahl und Premium-Bällen, zum normalen Platzpreis.';
 T.en['form_phone_warn'] = '⚠️ Enter your <b>real</b> mobile number. We may call you to confirm. If the number is wrong or we cannot reach you, <b>the booking may be cancelled</b>.';
 T.de['form_phone_warn'] = '⚠️ Gib deine <b>echte</b> Handynummer an. Wir rufen dich eventuell zur Bestätigung an. Ist die Nummer falsch oder erreichen wir dich nicht, <b>kann die Buchung storniert werden</b>.';
 T.de['form_phone'] = 'TELEFON';
