@@ -52,6 +52,23 @@ function countdown(ms){
   return [mm + "'", t('ΑΠΟΜΕΝΟΥΝ', 'TO GO', 'NOCH')];
 }
 
+/** Loyalty punch card: 8 dots, then a Combo gift at the plain court price. */
+function loyCard(u){
+  if (!window.npLoyalty) return '';
+  const l = window.npLoyalty(u);
+  const p4 = (window.__npPrices && window.__npPrices().p4) || 44;
+  const dots = Array.from({ length: l.every }, (_, i) => `<i class="${l.available > 0 || i < l.progress ? 'on' : ''}"></i>`).join('');
+  if (l.available > 0) return `<button type="button" class="gm-loy gift gm-in" style="animation-delay:.22s" data-gm="book">
+      <span class="k">🎁 ${t('COMBO ΔΩΡΟ ΔΙΑΘΕΣΙΜΟ', 'COMBO GIFT READY', 'COMBO-GESCHENK BEREIT')}${l.available > 1 ? ' ×' + l.available : ''}</span>
+      <b>${t('Γήπεδο + φαγητό + μπύρες + premium μπαλάκια', 'Court + food + beers + premium balls', 'Platz + Essen + Bier + Premium-Bälle')}</b>
+      <small>${t('Στην επόμενη κράτηση πληρώνεις μόνο', 'On your next booking you pay only', 'Bei der nächsten Buchung zahlst du nur')} €${p4} · ${t('πάτα για κράτηση', 'tap to book', 'tippen zum Buchen')} ▶</small>
+      <span class="dots">${dots}</span></button>`;
+  return `<button type="button" class="gm-loy gm-in" style="animation-delay:.22s" data-gm="book">
+      <span class="k">🎟️ ${t('ΚΑΡΤΑ ΠΙΣΤΟΤΗΤΑΣ', 'LOYALTY CARD', 'TREUEKARTE')} · ${l.progress}/${l.every}</span>
+      <span class="dots">${dots}</span>
+      <small>${t('Άλλ' + (l.toNext === 1 ? 'η 1 κράτηση' : 'ες ' + l.toNext + ' κρατήσεις'), l.toNext + ' more booking' + (l.toNext === 1 ? '' : 's'), 'Noch ' + l.toNext + ' Buchung' + (l.toNext === 1 ? '' : 'en'))} ${t('για Combo δώρο (φαγητό + μπύρες + μπαλάκια) με', 'for a Combo gift (food + beers + balls) for', 'bis zum Combo-Geschenk (Essen + Bier + Bälle) für')} €${p4}</small></button>`;
+}
+
 function render(u){
   const panel = $('authPanel'), prof = $('authProfile');
   if (!panel || !prof || !u) return;
@@ -119,6 +136,8 @@ function render(u){
         <span style="font-size:11px;color:rgba(244,249,255,0.55)">${esc(next.court || '')}${next.openGameId ? ' · 👥 ' + t('ανοιχτό παιχνίδι', 'open game', 'offenes Spiel') : ''}</span></span>
       <span class="cd">${cdv}<small>${cdl}</small></span>
     </button>` : ''}
+
+    ${loyCard(u)}
 
     <div class="gm-grid gm-in" style="animation-delay:.25s">
       <button type="button" class="gm-tile blue" data-gm="find"><span class="ti">👥</span><b>${t('ΒΡΕΣ ΠΑΙΧΤΗ', 'FIND A PLAYER', 'SPIELER FINDEN')}</b><small> ${openN ? openN + ' ' + one(openN, 'ανοιχτό παιχνίδι', 'ανοιχτά παιχνίδια', 'open game', 'open games', 'offenes Spiel', 'offene Spiele') : t('Μπες σε παιχνίδι ή βρες 4ο', 'Join a game or find a 4th', 'Spiel beitreten')}</small>${openN ? `<span class="badge">${openN}</span>` : ''}</button>
